@@ -18,5 +18,6 @@ while [ "$#" -gt 0 ]; do
     docker compose -f "$compose_file" build "$service"
 
     printf '\nScanning %s for CRITICAL vulnerabilities with Trivy\n' "$image"
-    trivy image --scanners vuln --severity CRITICAL --exit-code 1 "$image"
+    mkdir -p "trivy_scans"
+    trivy image -f json -o "trivy_scans/$service.json" --scanners vuln --severity CRITICAL --exit-code 1 "$image"
 done
