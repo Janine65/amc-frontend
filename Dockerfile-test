@@ -23,7 +23,11 @@ RUN pnpm run build --prod
 
 # --- Stage 2: Runtime ---
 # Non-root NGINX (läuft als UID 101, kann an Ports >= 1024 binden -> 4200 passt)
-FROM nginxinc/nginx-unprivileged:1.28-alpine
+FROM nginxinc/nginx-unprivileged:stable-alpine
+
+USER root
+RUN apk upgrade --no-cache
+USER nginx
 
 # nginx.conf erst, damit Server-Block vor den Assets steht
 COPY --chown=nginx:nginx nginx-test.conf /etc/nginx/conf.d/default.conf

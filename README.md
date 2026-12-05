@@ -4,6 +4,9 @@
 
 Run `pnpm audit` after dependency updates and commit both `package.json` and
 `pnpm-lock.yaml`. Validate updates with `pnpm build` and `pnpm test --runInBand`.
+The production (`pnpm docker`) and test (`pnpm docker:dev`) image builds also
+scan all three images with Trivy and stop if any CRITICAL vulnerability is
+found. Trivy must be installed locally.
 
 The Nx-scoped `pnpm.overrides` entries replace vulnerable exact pins with fixed
 versions in the same major release. The version-scoped glob and minimatch
