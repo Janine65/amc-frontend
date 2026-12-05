@@ -26,7 +26,10 @@ RUN pnpm run build --prod
 FROM nginxinc/nginx-unprivileged:stable-alpine
 
 USER root
-RUN apk upgrade --no-cache
+RUN apk update \
+    && apk del nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt \
+    && sed -i -E '/^nginx=/s/=[^=]+$//' /etc/apk/world \
+    && apk upgrade --no-cache
 USER nginx
 
 # nginx.conf erst, damit Server-Block vor den Assets steht
