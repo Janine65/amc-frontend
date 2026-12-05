@@ -49,7 +49,7 @@ docker run -d -p 4200:4200 janine65/amcfrontend:latest
 - NGINX cached Backend-Antworten nicht (`Cache-Control: no-store`) – wichtig hinter Synology-Reverse-Proxy.
 - SPA-Routing: unbekannte Pfade werden auf `index.html` umgeschrieben.
 - Der Produktions-Build lädt das Stylesheet direkt; Critical-CSS-Inlining ist deaktiviert, damit die Content-Security-Policy kein benötigtes Inline-Skript blockiert.
-- PDF-Anhänge werden als Blob in einem Iframe angezeigt. Die CSP erlaubt dafür `frame-src blob:` und `connect-src 'self' blob:`; `object-src 'none'` bleibt bestehen. Bei einem Backend-Ladefehler zeigt der Dialog eine Fehlermeldung.
+- „Anzeigen“ öffnet PDF-Anhänge direkt in einem neuen Browser-Tab, ohne zusätzlichen Vorschau-Dialog. Der Tab wird beim Klick geöffnet und nach dem authentifizierten Abruf auf das Blob-PDF umgeleitet. Popups müssen für die Seite erlaubt sein; Ladefehler werden gemeldet und der leere Tab geschlossen. Die CSP erlaubt `connect-src 'self' blob:`; `object-src 'none'` bleibt bestehen.
 - Backend-Auflösung erfolgt pro Request über Docker-DNS; das Frontend startet auch, wenn das Backend noch nicht läuft.
 
 ## Zusammenspiel

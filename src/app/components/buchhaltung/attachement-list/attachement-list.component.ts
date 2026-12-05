@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-this-alias */
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, NgZone, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Receipt } from '@model/datatypes';
 import { BackendService } from '@app/service';
 import {
@@ -11,11 +11,9 @@ import {
   MessageService,
 } from 'primeng/api';
 import {
-  DialogService,
   DynamicDialogConfig,
   DynamicDialogRef,
 } from 'primeng/dynamicdialog';
-import { AttachementShowComponent } from '../attachement-show/attachement-show.component';
 import { DecimalPipe } from '@angular/common';
 import { BaseTableComponent } from '../../shared/basetable/basetable.component';
 import { Bind } from 'primeng/bind';
@@ -29,7 +27,7 @@ import { ButtonDirective } from 'primeng/button';
   selector: 'app-attachement-list',
   templateUrl: './attachement-list.component.html',
   styleUrls: ['./attachement-list.component.scss'],
-  providers: [DialogService, ConfirmationService],
+  providers: [ConfirmationService],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     BaseTableComponent,
@@ -45,7 +43,7 @@ export class AttachementListComponent {
   private backendService = inject(BackendService);
   ref = inject(DynamicDialogRef);
   config = inject(DynamicDialogConfig);
-  private dialogService = inject(DialogService);
+  private zone = inject(NgZone);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
 
@@ -186,22 +184,53 @@ export class AttachementListComponent {
   }
 
   show = (selRec?: Receipt) => {
-    const thisRef = this;
-
-    if (selRec)
-      thisRef.dialogService.open(AttachementShowComponent, {
-        data: {
-          receipt: selRec.receipt,
-          year: this.jahr.toFixed(),
-        },
-        header: 'Attachment anzeigen ' + selRec.receipt,
-        width: '90%',
-        height: '90%',
-        resizable: true,
-        modal: true,
-        maximizable: true,
-        draggable: true,
+    if (!selRec) return;
+    if (!selRec.receipt) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Anhang',
+        detail: 'Der Anhang hat keinen Dateinamen.',
       });
+      return;
+    }
+
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Anhang',
+        detail: 'Bitte Popups für diese Seite erlauben, um den Anhang anzuzeigen.',
+      });
+      return;
+    }
+    tab.opener = null;
+    tab.document.title = 'Anhang';
+    tab.document.body.textContent = 'Anhang wird geladen ...';
+
+    this.backendService.uploadAtt(selRec.receipt, this.jahr.toFixed()).subscribe({
+      next: (file) => {
+        if (tab.closed) return;
+        const url = URL.createObjectURL(file);
+        tab.location.replace(url);
+        // Keep the URL valid for the PDF viewer until its tab is closed.
+        this.zone.runOutsideAngular(() => {
+          const timer = window.setInterval(() => {
+            if (tab.closed) {
+              URL.revokeObjectURL(url);
+              window.clearInterval(timer);
+            }
+          }, 1000);
+        });
+      },
+      error: () => {
+        tab.close();
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Anhang',
+          detail: 'Anhang konnte nicht geladen werden.',
+        });
+      },
+    });
   };
 
   addAtt = (selRec?: Receipt) => {
