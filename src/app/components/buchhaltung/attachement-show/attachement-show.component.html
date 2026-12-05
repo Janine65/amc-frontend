@@ -1,18 +1,17 @@
 <div class="flex justify-end mt-3">
   <button pButton severity="secondary" (click)="ref.close()"><i class="pi pi-times"></i> Schliessen</button>
 </div>
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
 @if (pdfFile()) {
   <div>
-    <object
-      [data]="pdfFile()"
-      type="application/pdf"
+    <iframe
+      [src]="pdfFile()"
+      title="Anhang"
       width="100%"
       height="600px"
-    >
-      <p>
-        Your browser does not support PDFs.
-        <a [href]="pdfFile()">Download the PDF</a>.
-      </p>
-    </object>
+    ></iframe>
+    <p><a [href]="pdfFile()" target="_blank" rel="noopener">PDF öffnen</a></p>
   </div>
 }
