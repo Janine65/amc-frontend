@@ -14,6 +14,19 @@ export interface RetDataUser extends RetData {
   cookie: { accessToken: string; refreshToken: string };
 }
 
+export interface LoginChallenge {
+  stage: 'email' | 'setup' | 'totp';
+  challenge: string;
+  secret?: string | null;
+  uri?: string | null;
+}
+
+export interface VerifiedLogin {
+  data: User;
+  cookie: { accessToken: string };
+  backup_codes: string[] | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AccountService {
   private router = inject(Router);
@@ -53,13 +66,26 @@ export class AccountService {
     return this._userSubject && this.userValue.id > 0;
   }
 
-  login(email: string, password: string) {
+  turnstileKey() {
+    return this.http.get<{ site_key: string }>(`${this.apiUrl}/auth/turnstile`);
+  }
+
+  login(email: string, password: string, turnstileToken: string) {
+    return this.http.post<LoginChallenge | VerifiedLogin>(`${this.apiUrl}/auth/login`, {
+      email, password, turnstile_token: turnstileToken,
+    }).pipe(map((result) => {
+      if ('cookie' in result) this.saveUser(result.data, result.cookie);
+      return result;
+    }));
+  }
+
+  verifyLogin(challenge: string, code: string) {
     return this.http
-      .post<RetDataUser>(`${this.apiUrl}/auth/login`, { email, password })
+      .post<LoginChallenge | VerifiedLogin>(`${this.apiUrl}/auth/verify`, { challenge, code })
       .pipe(
         map((retData) => {
-          this.saveUser(retData.data as User, retData.cookie);
-          return this.userValue;
+          if ('cookie' in retData) this.saveUser(retData.data, retData.cookie);
+          return retData;
         }),
       );
   }

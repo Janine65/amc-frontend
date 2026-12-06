@@ -1,7 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  AfterViewInit,
+  OnDestroy,
+  ElementRef,
   OnInit,
+  ViewChild,
   inject,
   signal,
 } from '@angular/core';
@@ -25,6 +29,22 @@ import { PasswordDirective } from 'primeng/password';
 import { ButtonDirective } from 'primeng/button';
 import { Ripple } from 'primeng/ripple';
 
+interface TurnstileApi {
+  render(element: HTMLElement, options: {
+    sitekey: string;
+    action: string;
+    callback: (token: string) => void;
+    'expired-callback': () => void;
+    'error-callback': () => void;
+  }): string;
+  reset(id: string): void;
+  remove(id: string): void;
+}
+
+declare global {
+  interface Window { turnstile?: TurnstileApi; }
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-login',
@@ -43,7 +63,7 @@ import { Ripple } from 'primeng/ripple';
     Ripple,
   ],
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private accountService = inject(AccountService);
@@ -52,14 +72,64 @@ export class LoginComponent implements OnInit {
 
   readonly loading = signal(false);
   readonly submitted = signal(false);
+  readonly stage = signal<'credentials' | 'email' | 'setup' | 'totp' | 'backup'>('credentials');
+  readonly turnstileToken = signal('');
+  readonly turnstileError = signal('');
+  readonly secret = signal('');
+  readonly backupCodes = signal<string[]>([]);
+  @ViewChild('turnstileWidget') private widgetElement!: ElementRef<HTMLElement>;
+  private widgetId?: string;
+  private challenge = '';
+  private destroyed = false;
   fg: FormGroup;
 
   ngOnInit() {
     this.fg = this.fb.group({
       email: [''],
       password: [''],
+      code: [''],
     });
     return;
+  }
+
+  ngAfterViewInit() {
+    this.accountService.turnstileKey().subscribe({
+      next: ({ site_key }) => {
+        const render = () => {
+          if (this.destroyed) return;
+          if (!window.turnstile) {
+            this.turnstileError.set('Sicherheitsprüfung nicht verfügbar. Bitte Seite neu laden.');
+            return;
+          }
+          this.widgetId = window.turnstile.render(this.widgetElement.nativeElement, {
+            sitekey: site_key,
+            action: 'login',
+            callback: (token) => this.turnstileToken.set(token),
+            'expired-callback': () => this.turnstileToken.set(''),
+            'error-callback': () => {
+              this.turnstileToken.set('');
+              this.turnstileError.set('Sicherheitsprüfung nicht verfügbar. Bitte Seite neu laden.');
+            },
+          });
+        };
+        if (window.turnstile) {
+          render();
+        } else {
+          const script = document.createElement('script');
+          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          script.async = true;
+          script.onload = render;
+          script.onerror = () => this.turnstileError.set('Sicherheitsprüfung nicht verfügbar. Bitte Seite neu laden.');
+          document.head.appendChild(script);
+        }
+      },
+      error: () => this.turnstileError.set('Sicherheitsprüfung nicht verfügbar. Bitte später erneut versuchen.'),
+    });
+  }
+
+  ngOnDestroy() {
+    this.destroyed = true;
+    if (this.widgetId) window.turnstile?.remove(this.widgetId);
   }
 
   async onReset() {
@@ -97,31 +167,84 @@ export class LoginComponent implements OnInit {
   }
 
   onSubmit() {
-    // reset alerts on submit
     this.alertService.clear();
-
-    // stop here if form is invalid
-    if (this.fg.invalid) {
+    if (this.loading() || (this.stage() === 'credentials' && this.fg.invalid)) return;
+    if (this.stage() !== 'credentials' && !this.fg.get('code').value.trim()) return;
+    this.submitted.set(true);
+    this.loading.set(true);
+    if (this.stage() === 'credentials') {
+      const token = this.turnstileToken();
+      if (!token) {
+        this.loading.set(false);
+        return;
+      }
+      this.accountService
+        .login(this.fg.get('email').value, this.fg.get('password').value, token)
+        .pipe(last())
+        .subscribe({
+          next: async (result) => {
+            this.fg.get('password').setValue('');
+            this.resetTurnstile();
+            if ('cookie' in result) {
+              await this.finish();
+            } else {
+              this.challenge = result.challenge;
+              this.stage.set(result.stage);
+            }
+            this.loading.set(false);
+          },
+          error: (error) => {
+            this.resetTurnstile();
+            this.alertService.error(error);
+            this.loading.set(false);
+          },
+        });
       return;
     }
+    if (this.stage() === 'backup') {
+      this.loading.set(false);
+      return;
+    }
+    this.accountService.verifyLogin(this.challenge, this.fg.get('code').value.trim()).pipe(last()).subscribe({
+      next: async (result) => {
+        this.fg.get('code').setValue('');
+        if ('stage' in result) {
+          this.stage.set(result.stage);
+          this.secret.set(result.secret ?? '');
+        } else if (result.backup_codes?.length) {
+          this.backupCodes.set(result.backup_codes);
+          this.secret.set('');
+          this.stage.set('backup');
+        } else {
+          await this.finish();
+        }
+        this.loading.set(false);
+      },
+      error: (error) => {
+        this.alertService.error(error);
+        this.loading.set(false);
+      },
+    });
+  }
 
-    this.submitted.set(true);
+  restart() {
+    this.challenge = '';
+    this.secret.set('');
+    this.fg.get('code').setValue('');
+    this.stage.set('credentials');
+    this.resetTurnstile();
+  }
 
-    this.loading.set(true);
+  async finish() {
+    this.backupCodes.set([]);
+    const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
+    await this.router.navigateByUrl(returnUrl);
+  }
 
-    this.accountService
-      .login(this.fg.get('email').value, this.fg.get('password').value)
-      .pipe(last())
-      .subscribe({
-        next: async () => {
-          // get return url from query parameters or default to home page
-          const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
-          await this.router.navigateByUrl(returnUrl);
-        },
-        error: (error) => {
-          this.alertService.error(error);
-          this.loading.set(false);
-        },
-      });
+  private resetTurnstile() {
+    this.turnstileToken.set('');
+    if (this.widgetId) {
+      window.turnstile?.reset(this.widgetId);
+    }
   }
 }

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, ActivatedRoute } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
 import { commonTestProviders } from '@app/testing/test-providers';
 import { LoginComponent } from './login.component';
@@ -31,6 +31,7 @@ describe('LoginComponent', () => {
     accountService = TestBed.inject(AccountService);
     alertService = TestBed.inject(AlertService);
     router = TestBed.inject(Router);
+    jest.spyOn(accountService, 'turnstileKey').mockReturnValue(NEVER);
     fixture.detectChanges();
   });
 
@@ -44,18 +45,20 @@ describe('LoginComponent', () => {
 
   describe('onSubmit()', () => {
     it('navigiert nach erfolgreichem Login auf returnUrl', async () => {
-      const loginSpy = jest.spyOn(accountService, 'login').mockReturnValue(of(new User()));
+      const loginSpy = jest.spyOn(accountService, 'login').mockReturnValue(of({
+        data: new User(), cookie: { accessToken: 'token' }, backup_codes: null,
+      }));
       const navSpy = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
       component.fg.patchValue({ email: 'a@b.c', password: 'pw' });
       // Directives im Template setzen ggf. Errors – für den Logik-Test überschreiben wir das
       component.fg.setErrors(null);
       Object.defineProperty(component.fg, 'invalid', { get: () => false, configurable: true });
+      component.turnstileToken.set('turnstile');
       component.onSubmit();
 
-      expect(loginSpy).toHaveBeenCalledWith('a@b.c', 'pw');
+      expect(loginSpy).toHaveBeenCalledWith('a@b.c', 'pw', 'turnstile');
       expect(component.submitted()).toBe(true);
-      expect(component.loading()).toBe(true);
       await Promise.resolve();
       expect(navSpy).toHaveBeenCalledWith('/dashboard');
     });
@@ -67,6 +70,7 @@ describe('LoginComponent', () => {
 
       component.fg.patchValue({ email: 'x@y.z', password: 'bad' });
       Object.defineProperty(component.fg, 'invalid', { get: () => false, configurable: true });
+      component.turnstileToken.set('turnstile');
       component.onSubmit();
 
       expect(errorSpy).toHaveBeenCalledWith(err);
@@ -75,11 +79,34 @@ describe('LoginComponent', () => {
 
     it('ruft alertService.clear() beim Submit', () => {
       const clearSpy = jest.spyOn(alertService, 'clear').mockImplementation(() => undefined);
-      jest.spyOn(accountService, 'login').mockReturnValue(of(new User()));
+      jest.spyOn(accountService, 'login').mockReturnValue(of({
+        data: new User(), cookie: { accessToken: 'token' }, backup_codes: null,
+      }));
       jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
       Object.defineProperty(component.fg, 'invalid', { get: () => false, configurable: true });
       component.onSubmit();
       expect(clearSpy).toHaveBeenCalled();
+    });
+
+    it('verlangt Turnstile und zeigt bei der Ersteinrichtung die Wiederherstellungscodes', () => {
+      const login = jest.spyOn(accountService, 'login').mockReturnValue(of({ stage: 'email', challenge: 'challenge' }));
+      const verify = jest.spyOn(accountService, 'verifyLogin');
+      Object.defineProperty(component.fg, 'invalid', { get: () => false, configurable: true });
+      component.onSubmit();
+      expect(login).not.toHaveBeenCalled();
+      component.turnstileToken.set('turnstile');
+      component.onSubmit();
+      expect(component.stage()).toBe('email');
+      verify.mockReturnValueOnce(of({ stage: 'setup', challenge: 'challenge', secret: 'SECRET' }));
+      component.fg.patchValue({ code: '12345678' });
+      component.onSubmit();
+      expect(component.stage()).toBe('setup');
+      expect(component.secret()).toBe('SECRET');
+      verify.mockReturnValueOnce(of({ data: new User(), cookie: { accessToken: 'token' }, backup_codes: ['backup'] }));
+      component.fg.patchValue({ code: '123456' });
+      component.onSubmit();
+      expect(component.stage()).toBe('backup');
+      expect(component.backupCodes()).toEqual(['backup']);
     });
   });
 

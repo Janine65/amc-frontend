@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { environment } from '@environments/environment';
 import { User } from '@app/models';
-import { AccountService, RetDataUser } from './account.service';
+import { AccountService } from './account.service';
 import { LayoutService } from './app.layout.service';
 
 describe('AccountService', () => {
@@ -60,25 +60,31 @@ describe('AccountService', () => {
   });
 
   describe('login()', () => {
-    it('POSTet Credentials und speichert Token', () => {
-      const retData: RetDataUser = {
-        data: { id: 1, email: 'a@b.c' } as unknown as object,
-        message: '',
-        type: 'ok',
-        cookie: { accessToken: 'ACCESS', refreshToken: 'REFRESH' },
-      };
-
-      let result: User | undefined;
-      service.login('a@b.c', 'pw').subscribe((u) => (result = u));
+    it('speichert erst nach erfolgreicher 2FA ein Token', () => {
+      service.login('a@b.c', 'pw', 'challenge-token').subscribe();
 
       const req = httpMock.expectOne(apiUrl + '/auth/login');
       expect(req.request.method).toBe('POST');
-      expect(req.request.body).toEqual({ email: 'a@b.c', password: 'pw' });
-      req.flush(retData);
+      expect(req.request.body).toEqual({ email: 'a@b.c', password: 'pw', turnstile_token: 'challenge-token' });
+      req.flush({ stage: 'totp', challenge: 'challenge' });
+      expect(service.isLogged()).toBe(false);
 
-      expect(result?.id).toBe(1);
+      service.verifyLogin('challenge', '123456').subscribe();
+      const verify = httpMock.expectOne(apiUrl + '/auth/verify');
+      expect(verify.request.body).toEqual({ challenge: 'challenge', code: '123456' });
+      verify.flush({ data: { id: 1, email: 'a@b.c' }, cookie: { accessToken: 'ACCESS' }, backup_codes: null });
+
+      expect(service.userValue.id).toBe(1);
       expect(service.userValue.token).toBe('ACCESS');
       expect(sessionStorage.getItem('user')).toContain('a@b.c');
+    });
+
+    it('speichert ein direkt ausgestelltes Entwicklungs-Token', () => {
+      service.login('a@b.c', 'pw', 'challenge-token').subscribe();
+      httpMock.expectOne(apiUrl + '/auth/login').flush({
+        data: { id: 1, email: 'a@b.c' }, cookie: { accessToken: 'DEV' }, backup_codes: null,
+      });
+      expect(service.userValue.token).toBe('DEV');
     });
   });
 

@@ -14,7 +14,7 @@
       />
       <div class="text-900 text-3xl font-medium mb-3">Willkommen zurück</div>
     </div>
-    <div>
+    <div [hidden]="stage() !== 'credentials'">
       <cr-input placeholder="Email">
         <input
           crinput
@@ -43,10 +43,40 @@
           [style]="{ width: '100%' }"
         />
       </cr-input>
+      <div #turnstileWidget></div>
+      @if (turnstileError()) {
+        <p role="alert">{{ turnstileError() }}</p>
+      }
+      <div class="mt-3">
+        <button pButton pRipple type="submit" [disabled]="loading() || !turnstileToken()" severity="primary" [outlined]="true" class="p-2 mr-4">Anmelden</button>
+        <button pButton pRipple type="button" [disabled]="loading()" severity="secondary" [outlined]="true" class="p-2" (click)="onReset()">Neues Passwort senden</button>
+      </div>
     </div>
-    <div class="mt-3">
-      <button pButton pRipple type="submit" [disabled]="loading()" severity="primary" [outlined]="true" class="p-2 mr-4">Anmelden</button>
-      <button pButton pRipple [disabled]="loading()" severity="secondary" [outlined]="true" class="p-2" (click)="onReset()">Neues Passwot senden</button>
-    </div>
+    @if (stage() === 'email') {
+      <p>Wir haben einen Bestätigungscode an deine E-Mail-Adresse gesendet.</p>
+    }
+    @if (stage() === 'setup') {
+      <p>Richte dein Konto in deiner Authenticator-App mit diesem Schlüssel manuell ein:</p>
+      <p><code>{{ secret() }}</code></p>
+      <p>Gib anschliessend den sechsstelligen Code aus der App ein.</p>
+    }
+    @if (stage() === 'totp') {
+      <p>Gib den Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein.</p>
+    }
+    @if (stage() === 'email' || stage() === 'setup' || stage() === 'totp') {
+      <label for="code">Bestätigungscode</label>
+      <input id="code" formControlName="code" pInputText autocomplete="one-time-code" class="w-full mb-3" />
+      <button pButton pRipple type="submit" [disabled]="loading()" severity="primary" [outlined]="true" class="p-2 mr-4">Bestätigen</button>
+      <button pButton pRipple type="button" [disabled]="loading()" severity="secondary" [outlined]="true" class="p-2" (click)="restart()">Abbrechen</button>
+    }
+    @if (stage() === 'backup') {
+      <p>Speichere diese Wiederherstellungscodes sicher. Jeder Code kann nur einmal verwendet werden. Sie werden nicht erneut angezeigt.</p>
+      <ul>
+        @for (code of backupCodes(); track code) {
+          <li><code>{{ code }}</code></li>
+        }
+      </ul>
+      <button pButton pRipple type="button" severity="primary" [outlined]="true" class="p-2" (click)="finish()">Ich habe die Codes gespeichert</button>
+    }
   </form>
 </div>
