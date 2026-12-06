@@ -61,6 +61,16 @@
   letter-spacing: 0.1em;
 }
 
+.mfa-qr {
+  display: block;
+  width: 256px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 1rem;
+  background: white;
+  image-rendering: pixelated;
+}
+
 .mfa-actions {
   display: flex;
   flex-wrap: wrap;

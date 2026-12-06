@@ -97,16 +97,43 @@ describe('LoginComponent', () => {
       component.turnstileToken.set('turnstile');
       component.onSubmit();
       expect(component.stage()).toBe('email');
-      verify.mockReturnValueOnce(of({ stage: 'setup', challenge: 'challenge', secret: 'SECRET' }));
+      verify.mockReturnValueOnce(of({
+        stage: 'setup', challenge: 'challenge', secret: 'SECRET',
+        uri: 'otpauth://totp/AMC:test%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=AMC',
+      }));
       component.fg.patchValue({ code: '12345678' });
       component.onSubmit();
       expect(component.stage()).toBe('setup');
       expect(component.secret()).toBe('SECRET');
+      fixture.detectChanges();
+      const image: HTMLImageElement = fixture.nativeElement.querySelector('.mfa-qr');
+      expect(image.getAttribute('src')).toMatch(/^data:image\/gif;base64,/);
+      expect(component.qrCodeError()).toBe('');
       verify.mockReturnValueOnce(of({ data: new User(), cookie: { accessToken: 'token' }, backup_codes: ['backup'] }));
       component.fg.patchValue({ code: '123456' });
       component.onSubmit();
       expect(component.stage()).toBe('backup');
       expect(component.backupCodes()).toEqual(['backup']);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.mfa-qr')).toBeNull();
+      expect(component.qrCodeUrl()).toBe('');
+    });
+
+    it('zeigt bei fehlender QR-URI den manuellen Schlüssel und einen Fehler', () => {
+      jest.spyOn(accountService, 'verifyLogin').mockReturnValue(of({
+        stage: 'setup', challenge: 'challenge', secret: 'SECRET',
+      }));
+      component.stage.set('email');
+      component.fg.patchValue({ code: '12345678' });
+      component.onSubmit();
+      fixture.detectChanges();
+      expect(component.secret()).toBe('SECRET');
+      expect(fixture.nativeElement.querySelector('.mfa-qr')).toBeNull();
+      expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('QR-Code konnte nicht erstellt werden');
+      expect(component.loading()).toBe(false);
+      component.restart();
+      expect(component.qrCodeError()).toBe('');
+      expect(component.secret()).toBe('');
     });
   });
 

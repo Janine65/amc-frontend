@@ -28,6 +28,7 @@ import { InputText } from 'primeng/inputtext';
 import { PasswordDirective } from 'primeng/password';
 import { ButtonDirective } from 'primeng/button';
 import { Ripple } from 'primeng/ripple';
+import qrcode from 'qrcode-generator';
 
 interface TurnstileApi {
   render(element: HTMLElement, options: {
@@ -76,6 +77,8 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly turnstileToken = signal('');
   readonly turnstileError = signal('');
   readonly secret = signal('');
+  readonly qrCodeUrl = signal('');
+  readonly qrCodeError = signal('');
   readonly backupCodes = signal<string[]>([]);
   @ViewChild('turnstileWidget') private widgetElement!: ElementRef<HTMLElement>;
   private widgetId?: string;
@@ -208,9 +211,22 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     this.accountService.verifyLogin(this.challenge, this.fg.get('code').value.trim()).pipe(last()).subscribe({
       next: async (result) => {
         this.fg.get('code').setValue('');
+        this.qrCodeUrl.set('');
+        this.qrCodeError.set('');
         if ('stage' in result) {
           this.stage.set(result.stage);
           this.secret.set(result.secret ?? '');
+          if (result.stage === 'setup') {
+            try {
+              if (!result.uri) throw new Error('Missing authenticator URI');
+              const qr = qrcode(0, 'M');
+              qr.addData(result.uri);
+              qr.make();
+              this.qrCodeUrl.set(qr.createDataURL(4));
+            } catch {
+              this.qrCodeError.set('QR-Code konnte nicht erstellt werden. Bitte den Schlüssel manuell eingeben.');
+            }
+          }
         } else if (result.backup_codes?.length) {
           this.backupCodes.set(result.backup_codes);
           this.secret.set('');
@@ -230,6 +246,8 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   restart() {
     this.challenge = '';
     this.secret.set('');
+    this.qrCodeUrl.set('');
+    this.qrCodeError.set('');
     this.fg.get('code').setValue('');
     this.stage.set('credentials');
     this.resetTurnstile();
@@ -237,6 +255,9 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
 
   async finish() {
     this.backupCodes.set([]);
+    this.secret.set('');
+    this.qrCodeUrl.set('');
+    this.qrCodeError.set('');
     const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
     await this.router.navigateByUrl(returnUrl);
   }

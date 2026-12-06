@@ -59,7 +59,14 @@
           <p>Wir haben einen Bestätigungscode an deine E-Mail-Adresse gesendet.</p>
         }
         @if (stage() === 'setup') {
-          <p>Richte dein Konto in deiner Authenticator-App mit diesem Schlüssel manuell ein:</p>
+          @if (qrCodeUrl()) {
+            <p>Scanne diesen QR-Code mit deiner Authenticator-App:</p>
+            <img class="mfa-qr" [src]="qrCodeUrl()" alt="QR-Code zur Einrichtung der Authenticator-App" />
+          }
+          @if (qrCodeError()) {
+            <p role="alert">{{ qrCodeError() }}</p>
+          }
+          <p>Alternativ kannst du dein Konto mit diesem Schlüssel manuell einrichten:</p>
           <p class="mfa-secret"><code>{{ secret() }}</code></p>
           <p>Gib anschliessend den sechsstelligen Code aus der App ein.</p>
         }
