@@ -3,3 +3,23 @@ packages:
   - 'src/app/**'
   # if required, exclude directories
   - '!**/test/**'
+
+allowBuilds:
+  esbuild: true
+  nx: true
+  '@parcel/watcher': true
+  lmdb: true
+  msgpackr-extract: true
+
+overrides:
+  'nx>axios': '^1.20.0'
+  'nx>brace-expansion': '^5.0.12'
+  'nx>smol-toml': '^1.9.0'
+  'nx>follow-redirects': '^1.16.2'
+  cross-spawn: '^7.1.2'
+  engine.io: '^6.6.13'
+  ws: '^8.23.0'
+  http-proxy-middleware: '^4.2.2'
+  terser: '^5.51.3'
+  'glob@>=10 <14': '^14.0.2'
+  'minimatch@>=9 <11': '^11.0.1'
