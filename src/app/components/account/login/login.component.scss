@@ -13,3 +13,63 @@
   background-clip: text;
   color: transparent;
 }
+
+.mfa-panel {
+  padding: 1.25rem;
+  border: 2px solid var(--p-primary-color);
+  border-radius: variables.$borderRadius;
+  color: var(--p-text-color);
+  font-size: 1.2rem;
+  line-height: 1.6;
+
+  h2 {
+    margin: 0 0 1rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+
+  code {
+    font-size: 1.2rem;
+    overflow-wrap: anywhere;
+  }
+
+  li {
+    margin-bottom: 0.75rem;
+  }
+}
+
+.mfa-secret {
+  padding: 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: variables.$borderRadius;
+  background: var(--p-content-background);
+  font-weight: 700;
+}
+
+.mfa-code {
+  min-height: 3.5rem;
+  padding: 0.75rem 1rem;
+  border-width: 2px;
+  font-size: 1.5rem;
+  letter-spacing: 0.1em;
+}
+
+.mfa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+
+  button {
+    min-height: 3rem;
+    padding: 0.75rem 1rem;
+    font-size: 1.15rem;
+  }
+}
