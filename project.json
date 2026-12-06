@@ -87,6 +87,9 @@
           "proxyConfig": "src/proxy.local.json",
           "port": 4201
         }
+      },
+      "readyWhen": {
+        "signal": true
       }
     },
     "extract-i18n": {
@@ -96,12 +99,10 @@
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
       "outputs": [
         "{workspaceRoot}/coverage/{projectName}"
       ],
       "options": {
-        "jestConfig": "jest.config.ts",
         "passWithNoTests": true
       }
     },

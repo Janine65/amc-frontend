@@ -12,6 +12,8 @@ allowBuilds:
   msgpackr-extract: true
 
 overrides:
+  '@emnapi/core': '1.11.3'
+  '@emnapi/runtime': '1.11.3'
   'nx>axios': '^1.20.0'
   'nx>brace-expansion': '^5.0.12'
   'nx>smol-toml': '^1.9.0'

@@ -1,17 +1,18 @@
 # --- Stage 1: Build ---
 # Tipp: für volle Reproduzierbarkeit Digest pinnen:
-#   FROM node:24-bookworm-slim@sha256:<digest> AS builder
-FROM node:24-bookworm-slim AS builder
+#   FROM node:26.14.0-trixie-slim@sha256:<digest> AS builder
+FROM node:26.14.0-trixie-slim AS builder
 
 ENV PNPM_HOME="/pnpm" \
     PATH="/pnpm:$PATH" \
-    CI=true
+    CI=true \
+    NX_DAEMON=false \
+    NX_NO_CLOUD=true
 
 WORKDIR /app
 
-# pnpm via corepack (offizieller Node-Mechanismus, reproduzierbar)
-# Version entspricht "packageManager" in package.json
-RUN corepack enable && corepack prepare pnpm@10.16.0 --activate
+# Node 26 no longer bundles Corepack.
+RUN npm install --global pnpm@12.26.0
 
 # Erst nur Lockfiles kopieren -> bessere Layer-Caching für Dependencies
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -19,7 +20,7 @@ RUN pnpm install --frozen-lockfile
 
 # Jetzt erst restliche Sourcen kopieren
 COPY . .
-RUN pnpm run build --prod
+RUN pnpm exec nx build amc-frontend --configuration=production
 
 # --- Stage 2: Runtime ---
 # Non-root NGINX (läuft als UID 101, kann an Ports >= 1024 binden -> 4200 passt)

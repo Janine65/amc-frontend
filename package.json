@@ -20,6 +20,22 @@
   "author": "Janine Franken",
   "license": "MIT",
   "private": true,
+  "nx": {
+    "includedScripts": [
+      "preinstall",
+      "nx",
+      "start",
+      "start:dev",
+      "build",
+      "watch",
+      "lint",
+      "postversion",
+      "docker",
+      "docker:readme",
+      "docker:dev",
+      "docker:dev:run"
+    ]
+  },
   "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=26.14.0 <27",
@@ -60,6 +76,7 @@
     "@angular-eslint/schematics": "22.8.0",
     "@angular-eslint/template-parser": "22.8.0",
     "@angular/language-service": "22.3.2",
+    "@babel/core": "7.29.17",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
     "@nx/angular": "24.1.1",

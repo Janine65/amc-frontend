@@ -4,7 +4,7 @@ Angular-Frontend der internen Vereinsverwaltung des Auto-Moto-Club Swissair. Aus
 
 ## Stack
 
-- Angular (PrimeNG, Tailwind), Build via pnpm
+- Angular 22.3.2 (PrimeNG, Tailwind), production build with Node 26.14.0 LTS and pnpm 12.26.0
 - `nginxinc/nginx-unprivileged` (Alpine), Port **4200**
 - Integrierter Reverse-Proxy: `/amcbackend/` → Backend-Service `amcbackend:3001`
 

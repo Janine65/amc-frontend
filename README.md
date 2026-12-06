@@ -1,5 +1,12 @@
 # amcfrontend
 
+## Runtime and toolchain
+
+Use Node.js 26.14.0 LTS and pnpm 12.26.0. Angular is aligned at 22.3.2,
+Angular CLI/build tooling at 22.3.0, and Nx at 24.1.1.
+TypeScript stays at 6.0.3 because Angular 22 does not support TypeScript 7.
+Install pnpm with `npm install --global pnpm@12.26.0`; Node 26 does not bundle Corepack.
+
 ## Dependency security checks
 
 Run `pnpm audit` after dependency updates and commit both `package.json` and
@@ -8,7 +15,7 @@ The production (`pnpm docker`) and test (`pnpm docker:dev`) image builds also
 scan all three images with Trivy and stop if any CRITICAL vulnerability is
 found. Trivy must be installed locally.
 
-The Nx-scoped `pnpm.overrides` entries replace vulnerable exact pins with fixed
+The Nx-scoped overrides in `pnpm-workspace.yaml` replace vulnerable exact pins with fixed
 versions in the same major release. The version-scoped glob and minimatch
 overrides apply security fixes that are only available in newer major releases;
 older callback-based glob/minimatch APIs are deliberately left untouched.
@@ -32,11 +39,12 @@ Run `ng generate component component-name` to generate a new component. You can 
 
 ng g c xyz --skip-tests -s [--flat]Build
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+Run `pnpm exec nx build amc-frontend --configuration=production` for a production build.
+`pnpm build` retains the development configuration. Build artifacts are stored in `dist/`.
 
 ## Running unit tests
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+Run `pnpm test --runInBand` to execute Jest through the Nx inferred test target.
 
 ## Running end-to-end tests
 
