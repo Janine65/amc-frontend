@@ -1,6 +1,6 @@
 {
   "name": "amc-frontend",
-  "version": "4.6.1",
+  "version": "4.6.2",
   "description": "Auto-Moto-Club Administration: Frontend für die interne Applikation des Vereins.",
   "scripts": {
     "preinstall": "npx only-allow pnpm",
