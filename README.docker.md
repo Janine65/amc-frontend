@@ -56,6 +56,48 @@ docker run -d -p 4200:4200 janine65/amcfrontend:latest
 
 Backend-Image: [`janine65/amcbackend`](https://hub.docker.com/r/janine65/amcbackend)
 
+## Getrennte Datenbankmigration im Mac-Testbetrieb
+
+Die lokale, nicht versionierte `docker-compose-test.yml` startet das Backend
+ohne automatische Migration. Der Dienst `amc-migration` verwendet dasselbe
+Image, aber ausschliesslich eine eigene Env-Datei mit den Zugangsdaten des
+Datenbank-Owners. Er ist nur über das Compose-Profil `migration` aktiv.
+Die Synology-Produktionskonfiguration und der Standardstart des Images sind
+dadurch unverändert.
+
+1. Backup der Testdatenbank erstellen und sicherstellen, dass keine andere
+   Anwendung während der Migration darauf schreibt.
+2. Die separate Migrationskonfiguration vorbereiten:
+
+   ```bash
+   cp ../amc-backend-py/.env.migration.test.example ../amc-backend-py/.env.migration.test
+   chmod 600 ../amc-backend-py/.env.migration.test
+   ```
+
+   Die Platzhalter in der neuen Datei durch die Verbindung zur
+   **Testdatenbank** und zum berechtigten Owner ersetzen. Zugangsdaten nicht in
+   Befehle, Git oder die Backend-Env-Datei schreiben.
+3. Das Backend-Image bauen und die Migration einmalig ausführen:
+
+   ```bash
+   docker compose -f docker-compose-test.yml build amcbackend
+   docker compose -f docker-compose-test.yml --profile migration run --rm --no-deps amc-migration
+   ```
+
+4. Nach erfolgreicher Migration das aktuelle
+   `../amc-backend-py/scripts/grant_database_roles.sql` als berechtigter Owner
+   auf derselben Testdatenbank ausführen. Erst nach Erfolg Backend und
+   Frontends mit `docker compose -f docker-compose-test.yml up -d` starten.
+   Bei einem Fehler nicht fortfahren.
+
+`../amc-backend-py/.env.test` bleibt die getrennte Laufzeitkonfiguration. Für
+den Dual-Modus muss dort die Admin-Verbindung `amc_admin` verwenden und
+`HOMEPAGE_DATABASE_URL` die Rolle `amc_homepage` und `DATABASE_ROLE_MODE=dual`
+gesetzt sein. `pnpm docker:dev:run` startet
+die Dienste ebenfalls **ohne** Migration oder Rechtevergabe: Diese Schritte
+müssen vorher abgeschlossen sein. Ein direkter `docker compose up` erzwingt
+die Reihenfolge nicht; sie liegt bei diesem manuellen Ablauf beim Ausführenden.
+
 ## Privater Statistik-Schlüssel
 
 Die Compose-Dateien enthalten keinen `ANALYTICS_SECRET`-Wert mehr.

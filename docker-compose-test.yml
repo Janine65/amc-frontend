@@ -1,0 +1,118 @@
+services:
+  amc-migration:
+    image: janine65/amcbackend:test
+    profiles:
+      - migration
+    command: ["alembic", "upgrade", "head"]
+    env_file:
+      - ../amc-backend-py/.env.migration.test
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - front-tier
+
+  amcbackend:
+    container_name: amcbackend
+    image: janine65/amcbackend:test
+    build:
+      context: ../amc-backend-py/
+      dockerfile: ../amc-backend-py/Dockerfile
+      tags:
+        - "janine65/amcbackend:test"
+    env_file:
+      - ../amc-backend-py/.env.test
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "3001"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - 3001:3001
+    hostname: amcbackend
+    volumes:
+      - documents:/usr/src/app/documents:rw
+      - uploads:/usr/src/app/public/uploads:rw
+      - exports:/usr/src/app/public/exports:rw
+      - logs:/usr/src/app/logs:rw
+      - geoip:/usr/src/app/GeoIP:r
+    networks:
+      - front-tier
+
+  amcfrontend:
+    container_name: amcfrontend
+    image: janine65/amcfrontend:test
+    build:
+      context: ./
+      dockerfile: ./Dockerfile-test
+      tags:
+        - "janine65/amcfrontend:test"
+    depends_on:
+      - amcbackend
+    environment:
+      - COMPOSE_PROJECT_NAME
+      - NODE_ENV=development
+    ports:
+      - 4200:4200
+    hostname: amcfrontend
+    networks:
+      - front-tier
+
+  amchomepage:
+    container_name: amchomepage
+    image: janine65/amchomepage:test
+    build:
+      context: ../amc-homepage/
+      dockerfile: ../amc-homepage/Dockerfile
+      tags:
+        - "janine65/amchomepage:test"
+    depends_on:
+      - amcbackend
+    env_file:
+      - ../amc-homepage/.env.analytics.test
+    environment:
+      - COMPOSE_PROJECT_NAME
+      - NODE_ENV=development
+      - API_URL=http://amcbackend:3001
+      - ANALYTICS_PUBLIC_ORIGIN=http://localhost:4321
+    ports:
+      - 4321:4321
+    hostname: amchomepage
+    networks:
+      - front-tier
+
+volumes:
+  documents:
+    driver: local
+    driver_opts:
+      type: "nfs"
+      o: "bind"
+      device: "/Users/janinefranken/Development/JS/amc-backend-py/documents"
+
+  uploads:
+    driver: local
+    driver_opts:
+      type: "nfs"
+      o: "bind"
+      device: "/Users/janinefranken/Development/JS/amc-backend-py/public/uploads"
+
+  exports:
+    driver: local
+    driver_opts:
+      type: "nfs"
+      o: "bind"
+      device: "/Users/janinefranken/Development/JS/amc-backend-py/public/exports"
+
+  logs:
+    driver: local
+    driver_opts:
+      type: "nfs"
+      o: "bind"
+      device: "/Users/janinefranken/Development/JS/amc-backend-py/logs"
+
+  geoip:
+    driver: local
+    driver_opts:
+      type: "nfs"
+      o: "bind"
+      device: "/Users/janinefranken/Development/JS/amc-backend-py/GeoIP"
+networks:
+  # The presence of these objects is sufficient to define them
+  front-tier: {}
