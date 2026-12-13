@@ -50,3 +50,4 @@ package-lock.json
 pnpm-lock.yaml
 docker-compose-synology.yml
 trivy_scans/
+updateapp.sh
