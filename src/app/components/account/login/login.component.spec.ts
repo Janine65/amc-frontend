@@ -138,11 +138,11 @@ describe('LoginComponent', () => {
   });
 
   describe('onReset()', () => {
-    it('warnt bei leerem Email-Feld und ruft accountService.newPasswort NICHT auf', async () => {
+    it('warnt bei leerem Email-Feld und fordert keinen Reset an', () => {
       const alertSpy = jest.spyOn(alertService, 'alert').mockImplementation(() => undefined);
-      const newPwSpy = jest.spyOn(accountService, 'newPasswort');
+      const newPwSpy = jest.spyOn(accountService, 'requestPasswordReset');
 
-      await component.onReset();
+      component.onReset();
 
       expect(alertSpy).toHaveBeenCalledWith(
         expect.objectContaining({ type: AlertType.Error, message: 'Email nicht ausgefüllt' }),
@@ -150,22 +150,36 @@ describe('LoginComponent', () => {
       expect(newPwSpy).not.toHaveBeenCalled();
     });
 
-    it('ruft newPasswort mit Email und navigiert bei Erfolg', async () => {
+    it('fordert mit Turnstile einen Link an und zeigt eine neutrale Meldung', () => {
       const newPwSpy = jest
-        .spyOn(accountService, 'newPasswort')
+        .spyOn(accountService, 'requestPasswordReset')
         .mockReturnValue(of({ data: {}, message: 'ok', type: 'ok' }));
-      const navSpy = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
       const alertSpy = jest.spyOn(alertService, 'alert').mockImplementation(() => undefined);
 
       component.fg.patchValue({ email: 'x@y.z' });
-      await component.onReset();
+      component.onReset();
+      expect(newPwSpy).not.toHaveBeenCalled();
+      component.turnstileToken.set('challenge');
+      component.onReset();
 
-      expect(newPwSpy).toHaveBeenCalledWith('x@y.z');
-      await Promise.resolve();
+      expect(newPwSpy).toHaveBeenCalledWith('x@y.z', 'challenge');
       expect(alertSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ type: AlertType.Success }),
+        expect.objectContaining({ type: AlertType.Success, message: expect.stringContaining('Falls ein Konto existiert') }),
       );
-      expect(navSpy).toHaveBeenCalledWith('/');
+      expect(component.turnstileToken()).toBe('');
+      expect(component.loading()).toBe(false);
+    });
+
+    it('setzt bei Fehler die Sicherheitsprüfung und den Ladezustand zurück', () => {
+      const error = new Error('nicht verfügbar');
+      jest.spyOn(accountService, 'requestPasswordReset').mockReturnValue(throwError(() => error));
+      const errorSpy = jest.spyOn(alertService, 'error').mockImplementation(() => undefined);
+      component.fg.patchValue({ email: 'x@y.z' });
+      component.turnstileToken.set('challenge');
+      component.onReset();
+      expect(errorSpy).toHaveBeenCalledWith(error.message);
+      expect(component.turnstileToken()).toBe('');
+      expect(component.loading()).toBe(false);
     });
   });
 });

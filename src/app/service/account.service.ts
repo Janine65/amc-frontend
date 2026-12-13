@@ -166,18 +166,18 @@ export class AccountService {
       );
   }
 
-  newPasswort(email: string) {
-    return this.http
-      .get(`${this.apiUrl}/user/newpass/${email}`, { headers: this.header })
-      .pipe(
-        map((x) => {
-          // auto logout if the logged in user deleted their own record
-          if (email == this.userValue.email) {
-            this.logout();
-          }
-          return x;
-        }),
-      );
+  requestPasswordReset(email: string, turnstileToken: string) {
+    return this.http.post<RetData>(`${this.apiUrl}/auth/password-reset/request`, {
+      email, turnstile_token: turnstileToken,
+    });
+  }
+
+  confirmPasswordReset(token: string, password: string) {
+    return this.http.post<RetData>(`${this.apiUrl}/auth/password-reset/confirm`, { token, password });
+  }
+
+  requestUserPasswordReset(id: number) {
+    return this.http.post<RetData>(`${this.apiUrl}/user/${id}/password-reset`, {});
   }
 
   delete(id: number) {

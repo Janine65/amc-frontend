@@ -8,6 +8,7 @@ import { AnlaesseComponent } from './components/verwaltung/anlaesse/anlaesse.com
 import { AuthGuard } from './service';
 import { ListComponent } from './components/users/list/list.component';
 import { LoginComponent } from './components/account/login/login.component';
+import { ResetPasswordComponent } from './components/account/reset-password/reset-password.component';
 import { ProfileComponent } from './components/account/profile/profile.component';
 import { MeisterschaftComponent } from './components/auswertung/meisterschaft/meisterschaft.component';
 import { AuswertungComponent } from './components/auswertung/auswertung/auswertung.component';
@@ -40,6 +41,7 @@ import { HomepageBesucherComponent } from './components/homepage/besucher/besuch
           path: 'account',
           children: [
             { path: 'login', component: LoginComponent },
+            { path: 'reset-password', component: ResetPasswordComponent },
             { path: 'profile', component: ProfileComponent, canActivate: [AuthGuard], data: { withRole: false, withPwd: true, user: undefined } }
           ]
         },

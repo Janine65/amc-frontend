@@ -7,7 +7,6 @@ import {
 import {
   FormBuilder,
   FormGroup,
-  NgForm,
   FormsModule,
   ReactiveFormsModule,
 } from '@angular/forms';
@@ -110,6 +109,11 @@ export class AddEditComponent implements OnInit {
   }
 
   newPwd() {
+    const userId = this.user.id;
+    if (userId == null || userId < 1) {
+      this.messageService.add({ severity: 'error', detail: 'Benutzer nicht gefunden.' });
+      return;
+    }
     if (this.fg.dirty) {
       this.messageService.add({
         detail:
@@ -126,12 +130,18 @@ export class AddEditComponent implements OnInit {
       message:
         'Für den User ' +
         this.user.name +
-        ' wird ein neues Passwort gesetzt. Bist Du dir da sicher?',
+        ' wird ein Link zum Zurücksetzen des Passworts gesendet. Bist Du dir da sicher?',
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
         this.accountService
-          .newPasswort(this.user.email || '')
-          .subscribe({ next: () => this.ref.close() });
+          .requestUserPasswordReset(userId)
+          .subscribe({
+            next: () => {
+              this.messageService.add({ severity: 'success', detail: 'Link zum Zurücksetzen versendet.' });
+              this.ref.close();
+            },
+            error: () => this.messageService.add({ severity: 'error', detail: 'Der Link konnte nicht versendet werden.' }),
+          });
       },
     });
   }

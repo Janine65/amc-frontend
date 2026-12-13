@@ -120,6 +120,25 @@ describe('AccountService', () => {
       req.flush({ data: [], message: '', type: 'ok' });
     });
 
+    it('sendet Reset-Anforderung und Bestätigung per POST', () => {
+      service.requestPasswordReset('a@b.c', 'turnstile').subscribe();
+      const request = httpMock.expectOne(apiUrl + '/auth/password-reset/request');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ email: 'a@b.c', turnstile_token: 'turnstile' });
+      request.flush({ data: null, message: '', type: 'info' });
+
+      service.confirmPasswordReset('reset-token', 'new-password').subscribe();
+      const confirm = httpMock.expectOne(apiUrl + '/auth/password-reset/confirm');
+      expect(confirm.request.method).toBe('POST');
+      expect(confirm.request.body).toEqual({ token: 'reset-token', password: 'new-password' });
+      confirm.flush({ data: null, message: '', type: 'info' });
+
+      service.requestUserPasswordReset(42).subscribe();
+      const adminRequest = httpMock.expectOne(apiUrl + '/user/42/password-reset');
+      expect(adminRequest.request.method).toBe('POST');
+      adminRequest.flush({ data: null, message: '', type: 'info' });
+    });
+
     it('GET /user/:id', () => {
       service.getById(42).subscribe();
       const req = httpMock.expectOne(apiUrl + '/user/42');

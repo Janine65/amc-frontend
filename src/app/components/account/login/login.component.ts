@@ -13,7 +13,6 @@ import { Router, ActivatedRoute } from '@angular/router';
 import {
   FormBuilder,
   FormGroup,
-  NgForm,
   FormsModule,
   ReactiveFormsModule,
 } from '@angular/forms';
@@ -135,10 +134,11 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.widgetId) window.turnstile?.remove(this.widgetId);
   }
 
-  async onReset() {
+  onReset() {
     // reset alerts on submit
     this.alertService.clear();
-    if (this.fg.get('email').value == '') {
+    const email = this.fg.get('email').value.trim();
+    if (!email) {
       this.alertService.alert({
         autoClose: false,
         fade: false,
@@ -149,22 +149,29 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
+    const token = this.turnstileToken();
+    if (!token || this.loading()) return;
     this.submitted.set(true);
     this.loading.set(true);
     this.accountService
-      .newPasswort(this.fg.get('email').value)
+      .requestPasswordReset(email, token)
       .pipe(last())
       .subscribe({
-        next: async () => {
-          // get return url from query parameters or default to home page
+        next: () => {
           this.alertService.alert({
             autoClose: false,
             fade: false,
             type: AlertType.Success,
-            message: 'Mail gesendet mit neuem Passwort',
+            message: 'Falls ein Konto existiert, wurde ein Link zum Zurücksetzen versendet.',
             keepAfterRouteChange: false,
           });
-          await this.router.navigateByUrl('/');
+          this.resetTurnstile();
+          this.loading.set(false);
+        },
+        error: (error: unknown) => {
+          this.resetTurnstile();
+          this.alertService.error(error instanceof Error && error.message ? error.message : 'Anfrage fehlgeschlagen.');
+          this.loading.set(false);
         },
       });
   }
