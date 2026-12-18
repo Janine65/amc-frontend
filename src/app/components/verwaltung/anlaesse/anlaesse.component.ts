@@ -407,6 +407,7 @@ export class AnlaesseComponent implements OnInit {
       },
       header: 'Anlass ' + longname + ' buchen',
       width: '70%',
+      breakpoints: { '700px': '95vw' },
       height: '70%',
       resizable: true,
       modal: true,

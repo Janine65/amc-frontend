@@ -15,3 +15,17 @@ input::-webkit-inner-spin-button {
   font-weight: bold;
 
 }
+
+@media (max-width: 700px) {
+  :host ::ng-deep .p-splitter {
+    flex-direction: column;
+  }
+
+  :host ::ng-deep .p-splitter-panel {
+    flex: 0 0 auto !important;
+  }
+
+  :host ::ng-deep .p-splitter-gutter {
+    display: none;
+  }
+}

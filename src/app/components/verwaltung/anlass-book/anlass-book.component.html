@@ -4,11 +4,7 @@
 </p-toolbar>
 <p-splitter [panelSizes]="[40, 60]" class="mb-1">
   <ng-template #panel>
-    <div
-      class="card border-0"
-      [style]="'width: 100%; height: ' + objHeight$() + ';'"
-      id="table-box"
-    >
+    <div class="card border-0 w-full" id="table-box">
       <div class="row w-full mb-3 p-1 border border-round">
         <label for="gaeste" class="mr-2 mb-1">Gäste</label>
         <input
@@ -27,7 +23,8 @@
           selectionMode="single"
           [(selection)]="selMeisterschaft"
           dataKey="id"
-          [scrollHeight]="objHeightE$()"
+          [scrollable]="true"
+          scrollHeight="max(120px, calc(100vh - 550px))"
           [virtualScroll]="false"
           [virtualScrollItemSize]="36"
           [tableStyle]="{ 'min-width': '100%' }"
@@ -54,7 +51,7 @@
     </div>
   </ng-template>
   <ng-template #panel>
-    <div class="card" [style]="'width: 100%; height: ' + objHeight$() + ';'">
+    <div class="card w-full">
       <form [formGroup]="fgMeisterschaft" autocomplete="off">
         <div class="flex items-center flex-wrap">
           <div class="mb-4 pb-2">

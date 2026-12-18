@@ -1,9 +1,7 @@
 import {
   Component,
   DestroyRef,
-  HostListener,
   inject,
-  OnInit,
   Renderer2,
   signal,
   viewChild,
@@ -57,7 +55,7 @@ interface AutoCompleteCompleteEvent {
     Toolbar,
   ],
 })
-export class AnlassBookComponent implements OnInit {
+export class AnlassBookComponent {
   private backendService = inject(BackendService);
   ref = inject(DynamicDialogRef);
   config = inject(DynamicDialogConfig);
@@ -116,11 +114,6 @@ export class AnlassBookComponent implements OnInit {
   subFields: Subscription[] = [];
   private readonly destroyRef = inject(DestroyRef);
 
-  public objHeight$ = signal('0px');
-  public objHeightE$ = signal('0px');
-  getScreenWidth = 0;
-  getScreenHeight = 0;
-
   private readonly teilnehmerObject =
     viewChild.required<AutoComplete>('teilnehmername');
 
@@ -158,13 +151,6 @@ export class AnlassBookComponent implements OnInit {
     total: new FormControl<number | null>({ value: null, disabled: true }),
   });
 
-  @HostListener('window:resize')
-  onWindowResize() {
-    this.getScreenWidth = window.innerWidth;
-    this.getScreenHeight = window.innerHeight;
-    this.getHeight();
-  }
-
   private renderer = inject(Renderer2);
 
   constructor() {
@@ -193,12 +179,6 @@ export class AnlassBookComponent implements OnInit {
     const el = ac.inputEL()?.nativeElement as HTMLInputElement | undefined;
     if (el) el.focus();
     ac.focused.set(true);
-  }
-
-  ngOnInit(): void {
-    this.getScreenWidth = window.innerWidth;
-    this.getScreenHeight = window.innerHeight;
-    this.getHeight();
   }
 
   back() {
@@ -231,11 +211,6 @@ export class AnlassBookComponent implements OnInit {
   }
   get total() {
     return this.fgMeisterschaft.get('total')!;
-  }
-
-  private getHeight() {
-    this.objHeight$.set((this.getScreenHeight-400).toFixed(0) + 'px');
-    this.objHeightE$.set((this.getScreenHeight-550).toFixed(0) + 'px');
   }
 
   inputWurf(wurfControl: number) {
