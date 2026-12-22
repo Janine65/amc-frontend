@@ -6,8 +6,32 @@ const amcRed = '#d90429';
 const amcRedDark = '#a4001b';
 const amcRedDarker = '#7a0014';
 // hellere Varianten für lesbaren Kontrast auf dunklem Hintergrund
-const amcRedLight = '#ff7d92';
-const amcBlueLight = '#6196e6';
+const amcRedLight = '#ffb3c0';
+const amcBlueLight = '#a3c6ff';
+
+const filledRedButton = {
+  background: amcRed,
+  hoverBackground: amcRedDark,
+  activeBackground: amcRedDarker,
+  borderColor: amcRed,
+  hoverBorderColor: amcRedDark,
+  activeBorderColor: amcRedDarker,
+  color: '#ffffff',
+  hoverColor: '#ffffff',
+  activeColor: '#ffffff',
+};
+
+const lightRedButton = {
+  color: amcRedDark,
+  hoverBackground: 'rgba(217, 4, 41, 0.08)',
+  activeBackground: 'rgba(217, 4, 41, 0.16)',
+};
+
+const darkRedButton = {
+  color: amcRedLight,
+  hoverBackground: 'rgba(255, 179, 192, 0.08)',
+  activeBackground: 'rgba(255, 179, 192, 0.12)',
+};
 
 export const MyTheme2 = definePreset(Lara, {
   primitive: {
@@ -401,17 +425,8 @@ export const MyTheme2 = definePreset(Lara, {
       colorScheme: {
         light: {
           root: {
-            primary: {
-              background: amcRed,
-              hoverBackground: amcRedDark,
-              activeBackground: amcRedDarker,
-              borderColor: amcRed,
-              hoverBorderColor: amcRedDark,
-              activeBorderColor: amcRedDarker,
-              color: '#ffffff',
-              hoverColor: '#ffffff',
-              activeColor: '#ffffff',
-            },
+            primary: filledRedButton,
+            danger: filledRedButton,
             secondary: {
               background: '{primary.500}',
               hoverBackground: '{primary.600}',
@@ -427,10 +442,9 @@ export const MyTheme2 = definePreset(Lara, {
           outlined: {
             primary: {
               borderColor: amcRed,
-              color: amcRed,
-              hoverBackground: 'rgba(217, 4, 41, 0.08)',
-              activeBackground: 'rgba(217, 4, 41, 0.16)',
+              ...lightRedButton,
             },
+            danger: { borderColor: amcRed, ...lightRedButton },
             secondary: {
               borderColor: '{primary.500}',
               color: '{primary.500}',
@@ -439,11 +453,8 @@ export const MyTheme2 = definePreset(Lara, {
             },
           },
           text: {
-            primary: {
-              color: amcRed,
-              hoverBackground: 'rgba(217, 4, 41, 0.08)',
-              activeBackground: 'rgba(217, 4, 41, 0.16)',
-            },
+            primary: lightRedButton,
+            danger: lightRedButton,
             secondary: {
               color: '{primary.500}',
               hoverBackground: 'rgba(0, 86, 214, 0.08)',
@@ -453,24 +464,15 @@ export const MyTheme2 = definePreset(Lara, {
         },
         dark: {
           root: {
-            primary: {
-              background: amcRed,
-              hoverBackground: '#ff3d5e',
-              activeBackground: amcRedLight,
-              borderColor: amcRed,
-              hoverBorderColor: '#ff3d5e',
-              activeBorderColor: amcRedLight,
-              color: '#ffffff',
-              hoverColor: '#ffffff',
-              activeColor: '#ffffff',
-            },
+            primary: filledRedButton,
+            danger: filledRedButton,
             secondary: {
               background: '{primary.500}',
-              hoverBackground: '{primary.400}',
-              activeBackground: '{primary.300}',
+              hoverBackground: '#0049b6',
+              activeBackground: '#003c96',
               borderColor: '{primary.500}',
-              hoverBorderColor: '{primary.400}',
-              activeBorderColor: '{primary.300}',
+              hoverBorderColor: '#0049b6',
+              activeBorderColor: '#003c96',
               color: '#ffffff',
               hoverColor: '#ffffff',
               activeColor: '#ffffff',
@@ -479,27 +481,23 @@ export const MyTheme2 = definePreset(Lara, {
           outlined: {
             primary: {
               borderColor: amcRedLight,
-              color: amcRedLight,
-              hoverBackground: 'rgba(255, 125, 146, 0.16)',
-              activeBackground: 'rgba(255, 125, 146, 0.24)',
+              ...darkRedButton,
             },
+            danger: { borderColor: amcRedLight, ...darkRedButton },
             secondary: {
               borderColor: amcBlueLight,
               color: amcBlueLight,
-              hoverBackground: 'rgba(97, 150, 230, 0.16)',
-              activeBackground: 'rgba(97, 150, 230, 0.24)',
+              hoverBackground: 'rgba(163, 198, 255, 0.08)',
+              activeBackground: 'rgba(163, 198, 255, 0.12)',
             },
           },
           text: {
-            primary: {
-              color: amcRedLight,
-              hoverBackground: 'rgba(255, 125, 146, 0.16)',
-              activeBackground: 'rgba(255, 125, 146, 0.24)',
-            },
+            primary: darkRedButton,
+            danger: darkRedButton,
             secondary: {
               color: amcBlueLight,
-              hoverBackground: 'rgba(97, 150, 230, 0.16)',
-              activeBackground: 'rgba(97, 150, 230, 0.24)',
+              hoverBackground: 'rgba(163, 198, 255, 0.08)',
+              activeBackground: 'rgba(163, 198, 255, 0.12)',
             },
           },
         },

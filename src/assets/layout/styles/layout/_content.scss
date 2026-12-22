@@ -102,18 +102,6 @@
   border-left: 3px solid variables.$amcRed;
 }
 
-// PrimeNG-Buttons mit severity="danger" auf AMC-Rot ausrichten
-.p-button.p-button-danger,
-.p-button-danger.p-button {
-  background: variables.$amcRed;
-  border-color: variables.$amcRed;
-
-  &:hover {
-    background: variables.$amcRedDark;
-    border-color: variables.$amcRedDark;
-  }
-}
-
 .inactive {
   background-color: lightgray;
   font-style: italic;
