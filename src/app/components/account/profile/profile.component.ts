@@ -2,7 +2,6 @@ import { Component, OnInit, inject, ChangeDetectionStrategy, signal } from '@ang
 import { AccountService } from '@app/service';
 import { DialogService } from 'primeng/dynamicdialog';
 import { AddEditComponent } from '../../users/add-edit/add-edit.component';
-import { Router } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { AlertService } from '@app/service';
 import { AlertType } from '@app/models';
@@ -11,6 +10,8 @@ import { AlertType } from '@app/models';
     selector: 'app-profile',
     template: `
       <div class="surface-card p-4 shadow border-round">
+        <h2>Mein Profil</h2>
+        <button pButton type="button" class="mb-4" (click)="editProfile()">Profil bearbeiten</button>
         <h2>Passkeys</h2>
         @for (passkey of passkeys(); track passkey.id) {
           <div class="flex items-center justify-content-between mb-2">
@@ -32,33 +33,32 @@ import { AlertType } from '@app/models';
 })
 export class ProfileComponent implements OnInit {
   private accountService = inject(AccountService);
-  private router = inject(Router);
   private dialogService = inject(DialogService);
   private alertService = inject(AlertService);
   readonly passkeys = signal<Array<{ id: number; name: string | null; createdAt: string }>>([]);
   readonly loading = signal(false);
 
 
-     ngOnInit(): void {
-      this.loadPasskeys();
-      const dialogRef = this.dialogService.open(AddEditComponent, {
-        data: {
-          user: this.accountService.userValue,
-          withRole: false,
-          withPwd: true
-        },
-        header: 'User ändern',
-        width: '70%',
-        height: '70%',
-        resizable: true, 
-        modal: true, 
-        maximizable: true, 
-        draggable: true
-      });
-      dialogRef.onClose.subscribe(() => {
-        this.router.navigate(['/']);
-      });      
-     }
+  ngOnInit(): void {
+    this.loadPasskeys();
+  }
+
+  editProfile() {
+    this.dialogService.open(AddEditComponent, {
+      data: {
+        user: this.accountService.userValue,
+        withRole: false,
+        withPwd: true,
+      },
+      header: 'User ändern',
+      width: '70%',
+      height: '70%',
+      resizable: true,
+      modal: true,
+      maximizable: true,
+      draggable: true,
+    });
+  }
 
   loadPasskeys() {
     this.accountService.getPasskeys().subscribe({
