@@ -49,6 +49,9 @@
       }
       <div class="mt-3">
         <button pButton pRipple type="submit" [disabled]="loading() || !turnstileToken()" severity="primary" [outlined]="true" class="p-2 mr-4">Anmelden</button>
+        <button pButton pRipple type="button" [disabled]="loading()" severity="secondary" [outlined]="true" class="p-2 mr-4" (click)="onPasskeyLogin()">
+          <i class="pi pi-key mr-2"></i>Mit Passkey anmelden
+        </button>
         <button pButton pRipple type="button" [disabled]="loading() || !turnstileToken()" severity="secondary" [outlined]="true" class="p-2" (click)="onReset()">Passwort zurücksetzen</button>
       </div>
     </div>

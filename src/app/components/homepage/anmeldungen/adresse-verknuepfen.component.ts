@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@ang
 import { FormsModule } from '@angular/forms';
 import { BackendService } from '@app/service';
 import { Adresse } from '@model/datatypes';
-import { DynamicDialogRef } from 'primeng/dynamicdialog';
+import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { Select } from 'primeng/select';
 import { ButtonDirective } from 'primeng/button';
 
@@ -30,7 +30,7 @@ interface FkEntry {
       />
       <div class="flex justify-end gap-2">
         <button pButton type="button" class="p-button-secondary p-button-outlined" (click)="cancel()">Abbrechen</button>
-        <button pButton type="button" [disabled]="!selected" (click)="save()">Verknüpfen</button>
+        <button pButton type="button" [disabled]="!selected" (click)="save()">{{ actionLabel() }}</button>
       </div>
     </div>
   `,
@@ -38,9 +38,14 @@ interface FkEntry {
 export class AdresseVerknuepfenComponent implements OnInit {
   private backendService = inject(BackendService);
   private ref = inject(DynamicDialogRef);
+  private config = inject(DynamicDialogConfig);
 
   readonly adressen = signal<FkEntry[]>([]);
   selected: FkEntry | null = null;
+
+  actionLabel(): string {
+    return this.config.data?.action === 'anmelden' ? 'Hinzufügen' : 'Verknüpfen';
+  }
 
   ngOnInit(): void {
     this.backendService.getAdressenData().subscribe({

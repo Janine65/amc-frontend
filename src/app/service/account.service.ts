@@ -2,7 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { BehaviorSubject, timer } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, timer } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { environment } from '@environments/environment';
@@ -25,6 +25,14 @@ export interface VerifiedLogin {
   data: User;
   cookie: { accessToken: string };
   backup_codes: string[] | null;
+}
+
+interface PasskeyCredentialData {
+  id: string;
+  rawId: string;
+  type: string;
+  response: Record<string, string | string[] | null>;
+  authenticatorAttachment?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -88,6 +96,97 @@ export class AccountService {
           return retData;
         }),
       );
+  }
+
+  private b64urlToBuffer(value: string): ArrayBuffer {
+    const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+    const padding = '='.repeat((4 - (base64.length % 4)) % 4);
+    const bytes = Uint8Array.from(atob(base64 + padding), (char) => char.charCodeAt(0));
+    return bytes.buffer;
+  }
+
+  private bufferToB64url(value: ArrayBuffer): string {
+    const bytes = new Uint8Array(value);
+    let binary = '';
+    bytes.forEach((byte) => binary += String.fromCharCode(byte));
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  private passkeyCredentialData(credential: PublicKeyCredential): PasskeyCredentialData {
+    const response = credential.response as AuthenticatorAttestationResponse & AuthenticatorAssertionResponse;
+    const attestation = response as AuthenticatorAttestationResponse;
+    const assertion = response as AuthenticatorAssertionResponse;
+    return {
+      id: credential.id,
+      rawId: this.bufferToB64url(credential.rawId),
+      type: credential.type,
+      authenticatorAttachment: credential.authenticatorAttachment,
+      response: attestation.attestationObject
+        ? {
+            clientDataJSON: this.bufferToB64url(attestation.clientDataJSON),
+            attestationObject: this.bufferToB64url(attestation.attestationObject),
+            transports: attestation.getTransports?.() ?? [],
+          }
+        : {
+            clientDataJSON: this.bufferToB64url(assertion.clientDataJSON),
+            authenticatorData: this.bufferToB64url(assertion.authenticatorData),
+            signature: this.bufferToB64url(assertion.signature),
+            userHandle: assertion.userHandle ? this.bufferToB64url(assertion.userHandle) : null,
+          },
+    };
+  }
+
+  async registerPasskey(): Promise<{ message: string }> {
+    if (!window.PublicKeyCredential) throw new Error('Passkeys werden von diesem Browser nicht unterstützt.');
+    const options = await firstValueFrom(this.http.post<Record<string, unknown>>(`${this.apiUrl}/auth/passkey/register/options`, {}));
+    const challenge = options['challenge'] as string;
+    const publicKey = options as unknown as PublicKeyCredentialCreationOptions;
+    publicKey.challenge = this.b64urlToBuffer(publicKey.challenge as unknown as string);
+    publicKey.user.id = this.b64urlToBuffer(publicKey.user.id as unknown as string);
+    publicKey.excludeCredentials = (publicKey.excludeCredentials ?? []).map((item) => ({
+      ...item,
+      id: this.b64urlToBuffer(item.id as unknown as string),
+    }));
+    const credential = await navigator.credentials.create({ publicKey }) as PublicKeyCredential | null;
+    if (!credential) throw new Error('Die Passkey-Erstellung wurde abgebrochen.');
+    return firstValueFrom(
+      this.http.post<{ message: string }>(`${this.apiUrl}/auth/passkey/register/verify`, {
+        challenge,
+        credential: this.passkeyCredentialData(credential),
+      }),
+    );
+  }
+
+  async loginWithPasskey(): Promise<VerifiedLogin> {
+    if (!window.PublicKeyCredential) throw new Error('Passkeys werden von diesem Browser nicht unterstützt.');
+    const options = await firstValueFrom(this.http.post<Record<string, unknown>>(`${this.apiUrl}/auth/passkey/login/options`, {}));
+    const challenge = options['challenge'] as string;
+    const publicKey = options as unknown as PublicKeyCredentialRequestOptions;
+    publicKey.challenge = this.b64urlToBuffer(challenge);
+    publicKey.allowCredentials = (publicKey.allowCredentials ?? []).map((item) => ({
+      ...item,
+      id: this.b64urlToBuffer(item.id as unknown as string),
+    }));
+    const credential = await navigator.credentials.get({ publicKey }) as PublicKeyCredential | null;
+    if (!credential) throw new Error('Die Passkey-Anmeldung wurde abgebrochen.');
+    const result = await firstValueFrom(
+      this.http.post<VerifiedLogin>(`${this.apiUrl}/auth/passkey/login/verify`, {
+        challenge,
+        credential: this.passkeyCredentialData(credential),
+      }),
+    );
+    this.saveUser(result.data, result.cookie);
+    return result;
+  }
+
+  getPasskeys() {
+    return this.http.get<Array<{ id: number; name: string | null; createdAt: string }>>(
+      `${this.apiUrl}/auth/passkeys`,
+    );
+  }
+
+  deletePasskey(id: number) {
+    return this.http.delete<{ deleted: boolean }>(`${this.apiUrl}/auth/passkeys/${id}`);
   }
 
   async refresh() {

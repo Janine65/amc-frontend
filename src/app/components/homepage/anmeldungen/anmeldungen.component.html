@@ -21,6 +21,9 @@
       [style]="{ 'min-width': '12rem' }"
     />
     @if (selectedAnlass) {
+      <button pButton pRipple type="button" class="p-button-outlined" (click)="personHinzufuegen()">
+        <i class="pi pi-user-plus mr-2"></i>Person hinzufügen
+      </button>
       <button pButton pRipple type="button" class="p-button-outlined" (click)="confirmAll()">
         <i class="pi pi-check mr-2"></i>Neue bestätigen
       </button>

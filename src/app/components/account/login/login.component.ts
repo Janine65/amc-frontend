@@ -250,6 +250,20 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  async onPasskeyLogin() {
+    this.alertService.clear();
+    if (this.loading()) return;
+    this.loading.set(true);
+    try {
+      await this.accountService.loginWithPasskey();
+      await this.finish();
+    } catch (error) {
+      this.alertService.error(error instanceof Error ? error.message : 'Passkey-Anmeldung fehlgeschlagen.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
   restart() {
     this.challenge = '';
     this.secret.set('');

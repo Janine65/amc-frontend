@@ -114,6 +114,37 @@ export class HomepageAnmeldungenComponent implements OnInit {
     });
   }
 
+  personHinzufuegen() {
+    if (!this.selectedAnlass) return;
+    const anlassid = this.selectedAnlass.id;
+    this.dialogRef = this.dialogService.open(AdresseVerknuepfenComponent, {
+      header: `Person hinzufügen: ${this.selectedAnlass.value}`,
+      width: '30rem',
+      modal: true,
+      data: { action: 'anmelden' },
+    });
+    this.dialogRef.onClose.subscribe((adresseid?: number) => {
+      if (!adresseid) return;
+      this.backendService.addAnmeldungManuell(anlassid, adresseid).subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Person manuell angemeldet',
+          });
+          this.loadAnmeldungen();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Fehler',
+            detail: err.error?.detail ?? 'Anmeldung fehlgeschlagen',
+          });
+        },
+      });
+    });
+  }
+
   anlassName(item: AnlassAnmeldung): string {
     return item.anlass_longname ?? this.anlaesse().find((a) => a.id === item.anlassid)?.value ?? String(item.anlassid);
   }
