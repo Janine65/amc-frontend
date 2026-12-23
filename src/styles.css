@@ -7,6 +7,11 @@
 @import "./app/components/shared/input-validation/input.css";
 @import "jodit/es2021/jodit.min.css";
 
+app-rich-text-editor .jodit-wysiwyg a[href] {
+  color: var(--p-primary-color, #0056d6);
+  text-decoration: underline;
+}
+
 /*
  * Feine Umrandung fuer native Formularelemente, damit sie visuell den PrimeNG-
  * Feldern gleichen (analog PrimeNG 21). Wichtig: `:where()` sorgt fuer Spez. 0,

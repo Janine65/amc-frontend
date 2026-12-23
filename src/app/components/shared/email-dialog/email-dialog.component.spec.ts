@@ -84,4 +84,27 @@ describe('EmailDialogComponent', () => {
     expect(editor.querySelector('p')?.style.textAlign).toBe('center');
     expect(editor.querySelector('strong')?.textContent).toBe('Vorhandene Meldung');
   });
+
+  it('preserves link targets when loading and editing without allowing unsafe markup', async () => {
+    component.emailBody.email_body =
+      '<p><a href="https://example.com" target="_blank">Gespeicherter Link</a></p>';
+    fixture.detectChanges();
+    await import('jodit');
+    const field = fixture.debugElement.query(By.directive(RichTextEditorComponent));
+    const editor: HTMLElement = field.nativeElement.querySelector('.jodit-wysiwyg');
+
+    expect(editor.querySelector('a')?.getAttribute('target')).toBe('_blank');
+
+    editor.innerHTML =
+      '<p><a href="https://example.com" target="_blank" onclick="alert(1)">Neuer Link</a>' +
+      '<a href="https://example.com">Gleiches Fenster</a>' +
+      '<a href="javascript:alert(1)">Unsicher</a></p>';
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    const saved = document.createElement('div');
+    saved.innerHTML = component.emailBody.email_body;
+    expect(saved.querySelector('a')?.getAttribute('target')).toBe('_blank');
+    expect(saved.querySelector('a')?.hasAttribute('onclick')).toBe(false);
+    expect(saved.querySelectorAll('a')[1].hasAttribute('target')).toBe(false);
+    expect(saved.querySelectorAll('a')[2].hasAttribute('href')).toBe(false);
+  });
 });

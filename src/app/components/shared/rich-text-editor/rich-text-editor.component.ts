@@ -127,6 +127,6 @@ export class RichTextEditorComponent implements ControlValueAccessor {
   }
 
   private sanitize(html: string): string {
-    return DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+    return DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, ADD_ATTR: ['target'] });
   }
 }
